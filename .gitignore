@@ -1,0 +1,7 @@
+# 套件和工具設定，不放上 GitHub
+node_modules/
+.agents/
+.claude/
+.codex/
+skills-lock.json
+.impeccable/
