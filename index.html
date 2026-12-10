@@ -113,7 +113,31 @@
   <footer class="foot">
     <p class="foot__note">這裡的快樂tips是聽眾邊聽邊整理的，不是節目官方資料。有漏掉或寫錯的，歡迎告訴整理的人。</p>
     <p class="foot__links" id="listen-links"></p>
+    <p class="foot__motion" id="motion-pref" hidden>
+      <span id="motion-state"></span>
+      <button type="button" class="share" id="motion-toggle"></button>
+    </p>
   </footer>
+
+  <aside class="motion-note" id="motion-note" aria-labelledby="motion-note-title" hidden>
+    <p class="motion-note__title" id="motion-note-title">動畫目前是關著的</p>
+    <p class="motion-note__text">你的電腦關掉了「動畫效果」，所以這裡的吸管流光、捲動和 3D 帽子都先停著。想看的話可以只在這個網站打開。</p>
+    <div class="motion-note__actions">
+      <button type="button" class="sip sip--small" id="motion-on">打開動畫</button>
+      <button type="button" class="share" id="motion-off">先不用</button>
+    </div>
+  </aside>
+
+  <script>
+    // 決定要不要放動畫：訪客在這個網站選過就照他選的，沒選過就照電腦的「動畫效果」設定
+    (function () {
+      var sys = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var pick = null;
+      try { pick = localStorage.getItem("motion"); } catch (e) {}
+      window.MOTION = { system: sys, pick: pick, off: pick ? pick === "off" : sys };
+      if (!window.MOTION.off) document.documentElement.classList.add("motion-ok");
+    })();
+  </script>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>

@@ -2,7 +2,7 @@
   "use strict";
 
   const config = window.TIPS_CONFIG || {};
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduceMotion = window.MOTION ? window.MOTION.off : window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // 示範資料：只有 config.js 沒填試算表網址時才會用到。
   const SAMPLE_CSV = `,Kai,Wayne,來賓
@@ -633,6 +633,41 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
   titleIntro();
   printTexture();
   parallax();
+  motionPref();
+
+  // 電腦關掉「動畫效果」時的小提醒，和頁尾的動畫開關
+  function motionPref() {
+    const m = window.MOTION;
+    if (!m) return;
+    const save = (v) => { try { localStorage.setItem("motion", v); } catch (e) {} };
+    const note = document.getElementById("motion-note");
+    const pref = document.getElementById("motion-pref");
+    const state = document.getElementById("motion-state");
+    const toggle = document.getElementById("motion-toggle");
+
+    // 第一次來、電腦又關著動畫：跳出提醒
+    if (m.system && !m.pick) note.hidden = false;
+    document.getElementById("motion-on").addEventListener("click", () => { save("on"); location.reload(); });
+    document.getElementById("motion-off").addEventListener("click", () => {
+      save("off");
+      note.hidden = true;
+      showPref(true);
+      toggle.focus();
+    });
+
+    // 頁尾：電腦關著動畫，或訪客選過，才顯示開關
+    function showPref(off) {
+      pref.hidden = false;
+      state.textContent = off ? "這個網站的動畫目前關著。" : "這個網站的動畫目前開著。";
+      toggle.textContent = off ? "打開動畫" : "關掉動畫";
+    }
+    if (m.system || m.pick) showPref(m.off);
+    toggle.addEventListener("click", () => {
+      const turnOn = toggle.textContent === "打開動畫";
+      save(turnOn ? "on" : "off");
+      location.reload();
+    });
+  }
   renderListen();
   loadTips().then((list) => {
     allEps = list.allEps || [];

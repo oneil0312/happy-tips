@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --orange: #D9620B;
   --ink: #17100D;
   --clay: #E8B48C;
@@ -44,7 +44,7 @@ button {
 }
 button:active:not(:disabled) { transform: scale(.96); transition-duration: .06s; }
 @media (prefers-reduced-motion: reduce) {
-  button:active:not(:disabled) { transform: none; }
+  html:not(.motion-ok) button:active:not(:disabled) { transform: none; }
 }
 h1, h2 { text-wrap: balance; }
 .keep { display: inline-block; }
@@ -421,6 +421,31 @@ p { text-wrap: pretty; }
 .foot__links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 0; }
 .foot__links:empty { display: none; }
 .foot__links a { color: var(--ink); font-weight: 900; text-underline-offset: 3px; }
+.foot__motion { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 16px auto 0; font-size: .9rem; }
+.foot__motion[hidden] { display: none; }
+.foot__motion, .foot__motion .share { color: var(--ink); }
+.foot__motion .share { font-weight: 900; }
+
+/* 電腦關掉動畫時的小提醒：像一張貼在角落的便條紙 */
+.motion-note {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 20;
+  width: min(340px, calc(100vw - 40px));
+  padding: 18px 20px 16px;
+  background: var(--white);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.motion-note[hidden] { display: none; }
+.motion-note__title { margin: 0 0 6px; font-weight: 900; font-size: 1.05rem; }
+.motion-note__text { margin: 0 0 14px; font-size: .92rem; line-height: 1.7; color: var(--muted); }
+.motion-note__actions { display: flex; align-items: center; gap: 16px; }
+.sip--small { padding: 8px 18px; font-size: 1rem; box-shadow: 4px 4px 0 var(--ink); }
+.sip--small:active:not(:disabled) { box-shadow: 2px 2px 0 var(--ink); }
 
 /* ---------- Mobile ---------- */
 @media (max-width: 860px) {
@@ -448,7 +473,7 @@ p { text-wrap: pretty; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .straw.is-flowing .straw__led { animation: none; }
-  .bulb::after { transition: none; }
-  .tip { transition: none; }
+  html:not(.motion-ok) .straw.is-flowing .straw__led { animation: none; }
+  html:not(.motion-ok) .bulb::after { transition: none; }
+  html:not(.motion-ok) .tip { transition: none; }
 }

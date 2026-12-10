@@ -3,7 +3,7 @@ import * as THREE from "three";
 
 const stage = document.querySelector(".hero__stage");
 const hero = document.querySelector(".hero");
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduceMotion = window.MOTION ? window.MOTION.off : window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function start() {
   let renderer;
