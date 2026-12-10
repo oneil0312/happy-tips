@@ -24,13 +24,16 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
     "人際關係": "跟人處不太好",
     "工作讀書": "被工作讀書追著跑",
     "學習": "想學點新東西", "知識": "想學點新東西",
+    "閱讀": "想找本書來看", "看書": "想找本書來看", "書": "想找本書來看",
+    "咖啡": "想喝杯咖啡", "咖啡廳": "想喝杯咖啡",
     "休息": "想好好休息", "睡覺": "想好好休息", "睡覺休息": "想好好休息",
   };
   // 情境 → 小貼紙圖示（index.html 裡的 symbol）
   const MOOD_ICONS = {
     "想吃點好的": "i-bowl", "想喝一杯": "i-glass", "想放鬆一下": "i-cloud", "心情卡卡的": "i-rain",
     "想找東西看": "i-tv", "想找歌來聽": "i-note", "想買點小東西": "i-bag", "想出去走走": "i-case",
-    "想好好休息": "i-moon", "跟人處不太好": "i-people", "被工作讀書追著跑": "i-book", "想學點新東西": "i-book",
+    "想好好休息": "i-moon", "跟人處不太好": "i-people", "被工作讀書追著跑": "i-laptop", "想學點新東西": "i-bulb",
+    "想找本書來看": "i-book", "想喝杯咖啡": "i-cup",
   };
   const ALL = "__all__";
   const LED = ["--led-red", "--led-yellow", "--led-green", "--led-blue", "--led-pink"];
@@ -376,10 +379,11 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
 
   // 列表長度變了，ScrollTrigger 要重新算位置
   let refreshTimer;
-  function refreshScroll() {
+  function refreshScroll(now) {
     if (!hasST) return;
     clearTimeout(refreshTimer);
-    refreshTimer = setTimeout(() => window.ScrollTrigger.refresh(), 100);
+    if (now) window.ScrollTrigger.refresh();
+    else refreshTimer = setTimeout(() => window.ScrollTrigger.refresh(), 100);
   }
 
   // 區塊標題：捲到的時候從下面滑上來（每個只播一次）
@@ -519,8 +523,12 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
   function hidePeek() { els.peek.hidden = true; }
 
   function jumpTo(i) {
+    // 有篩選才需要重畫列表；重畫完馬上重算捲動位置，
+    // 不能等到捲動途中才重算，不然會把正在往上捲的頁面卡住
+    const filtered = mood !== ALL || person !== ALL || query !== "";
     mood = ALL; person = ALL; query = ""; els.search.value = "";
-    renderFilters(); renderTips();
+    if (filtered) { renderFilters(); renderTips(); }
+    refreshScroll(true);
     const row = document.getElementById(tipId(i));
     if (!row) return;
     row.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
