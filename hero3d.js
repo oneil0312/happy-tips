@@ -1,4 +1,4 @@
-// 開頭的 3D 杯架帽 + 彩虹 LED 吸管。讀不到 WebGL 時什麼都不做，網站會用平面吸管。
+﻿// 開頭的 3D 杯架帽 + 彩虹 LED 吸管。讀不到 WebGL 時什麼都不做，網站會用平面吸管。
 import * as THREE from "three";
 
 const stage = document.querySelector(".hero__stage");
@@ -160,7 +160,7 @@ function start() {
   function frame(now) {
     raf = 0;
     let busy = false;
-    const k = 0.09;
+    const k = 0.08;
     rig.rotation.x += (target.x - rig.rotation.x) * k;
     rig.rotation.y += (target.y - rig.rotation.y) * k;
     if (Math.abs(target.x - rig.rotation.x) + Math.abs(target.y - rig.rotation.y) > 0.0005) busy = true;
@@ -191,16 +191,35 @@ function start() {
   new ResizeObserver(resize).observe(stage);
 
   if (!reduceMotion) {
+    // 滑鼠：帽子轉向滑鼠的位置（左右最多約 60 度）
     hero.addEventListener("pointermove", (e) => {
-      if (e.pointerType === "touch") return;
+      if (e.pointerType === "touch" || dragging) return;
       const r = hero.getBoundingClientRect();
       const nx = (e.clientX - r.left) / r.width - 0.5;
       const ny = (e.clientY - r.top) / r.height - 0.5;
-      target.y = base.y + nx * 0.6;
-      target.x = base.x + ny * 0.3;
+      target.y = base.y + nx * 2.1;
+      target.x = base.x + ny * 0.8;
       kick();
     });
-    hero.addEventListener("pointerleave", () => { target.x = base.x; target.y = base.y; kick(); });
+    hero.addEventListener("pointerleave", () => { if (!dragging) { target.x = base.x; target.y = base.y; kick(); } });
+
+    // 手指（或按住滑鼠）在帽子上左右拖：跟著轉，放開後慢慢回正
+    let dragging = false, startX = 0, startY = 0, fromY = 0, fromX = 0;
+    const canvas = renderer.domElement;
+    canvas.style.touchAction = "pan-y";
+    canvas.addEventListener("pointerdown", (e) => {
+      dragging = true; startX = e.clientX; startY = e.clientY; fromY = target.y; fromX = target.x;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      target.y = Math.max(-2.2, Math.min(1.6, fromY + (e.clientX - startX) * 0.012));
+      target.x = Math.max(-0.4, Math.min(0.7, fromX + (e.clientY - startY) * 0.004));
+      kick();
+    });
+    const release = () => { if (!dragging) return; dragging = false; target.x = base.x; target.y = base.y; kick(); };
+    canvas.addEventListener("pointerup", release);
+    canvas.addEventListener("pointercancel", release);
   }
 
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) kick(); }).observe(stage);

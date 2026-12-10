@@ -36,6 +36,16 @@ body {
 }
 
 button, input { font: inherit; color: inherit; }
+
+/* 點擊回饋：按下時縮一點點，放開時快速彈回，不誇張 */
+button {
+  transition: transform .16s cubic-bezier(.2, .8, .2, 1), box-shadow .16s cubic-bezier(.2, .8, .2, 1), background-color .15s ease, color .15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+button:active:not(:disabled) { transform: scale(.96); transition-duration: .06s; }
+@media (prefers-reduced-motion: reduce) {
+  button:active:not(:disabled) { transform: none; }
+}
 h1, h2 { text-wrap: balance; }
 .keep { display: inline-block; }
 p { text-wrap: pretty; }
@@ -87,7 +97,8 @@ p { text-wrap: pretty; }
 
 /* 3D 舞台：有 3D 時換掉平面吸管 */
 .hero__stage { position: relative; }
-.hero__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hero__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+.hero__canvas:active { cursor: grabbing; }
 .hero.has-3d .hero__inner { grid-template-columns: minmax(0, 1.05fr) minmax(280px, .95fr) minmax(0, .9fr); }
 .hero.has-3d .hero__stage { height: clamp(360px, 52vh, 460px); margin: 0 -40px 0 -20px; }
 .hero.has-3d .straw { display: none !important; }
@@ -143,10 +154,11 @@ p { text-wrap: pretty; }
   border-radius: 999px;
   box-shadow: 5px 5px 0 var(--ink);
   cursor: pointer;
-  transition: transform .12s ease, box-shadow .12s ease;
 }
 .sip:hover { background: var(--clay-soft); }
-.sip:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--ink); }
+/* 主按鈕：按下去像壓進自己的影子，只移 2px */
+.sip:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 3px 3px 0 var(--ink); }
+.sip:disabled { cursor: progress; }
 .sip:focus-visible { outline-color: var(--white); }
 
 /* Straw */

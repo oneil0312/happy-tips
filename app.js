@@ -1,4 +1,4 @@
-(() => {
+﻿(() => {
   "use strict";
 
   const config = window.TIPS_CONFIG || {};
@@ -371,6 +371,29 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
       : anyExact ? `找到 ${shown.length} 則`
       : `沒有剛好寫到「${query}」的，這 ${shown.length} 則可能有關`;
     els.empty.hidden = shown.length > 0 || !tips.length;
+    refreshScroll();
+  }
+
+  // 列表長度變了，ScrollTrigger 要重新算位置
+  let refreshTimer;
+  function refreshScroll() {
+    if (!hasST) return;
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(() => window.ScrollTrigger.refresh(), 100);
+  }
+
+  // 區塊標題：捲到的時候從下面滑上來（每個只播一次）
+  function titleScrollIn() {
+    if (!hasST || reduceMotion) return;
+    const gsap = window.gsap;
+    gsap.from(".finder__title", {
+      y: 36, opacity: 0, duration: 0.8, ease: "power3.out",
+      scrollTrigger: { trigger: ".finder__title", start: "top 88%", once: true },
+    });
+    gsap.from(".lights__title .keep", {
+      y: 44, opacity: 0, duration: 0.8, ease: "power3.out", stagger: 0.12,
+      scrollTrigger: { trigger: ".lights__title", start: "top 85%", once: true },
+    });
   }
 
   // ---------- Sip (hero) ----------
@@ -505,11 +528,33 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
     setTimeout(() => row.classList.remove("is-found"), 2200);
   }
 
-  // ---------- Hero parallax ----------
+  // ---------- GSAP + ScrollTrigger ----------
+  const hasST = !!(window.gsap && window.ScrollTrigger);
+  if (hasST) window.gsap.registerPlugin(window.ScrollTrigger);
+
+  // 首屏分層視差：背景慢、前景快（越前面的東西往上跑得越快）
   function parallax() {
     const rays = document.querySelector(".hero__rays");
     const hero = document.querySelector(".hero");
     if (!rays || reduceMotion) return;
+    if (hasST) {
+      const gsap = window.gsap;
+      const mm = gsap.matchMedia();
+      const layers = (s) => {
+        const tl = gsap.timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true },
+        });
+        tl.to(".hero__rays", { yPercent: 14, rotation: 6 }, 0)          // 最遠：幾乎不動
+          .to(".hero__print", { y: 60 * s }, 0)                          // 網點：比背景快一點
+          .to(".hero__text", { y: -70 * s }, 0)                          // 前景：往上跑
+          .to(".hero__stage", { y: -130 * s }, 0)                        // 更前面
+          .to(".slip", { y: -180 * s }, 0);                              // 最前面：跑最快
+      };
+      mm.add("(min-width: 861px)", () => layers(1));
+      mm.add("(max-width: 860px)", () => layers(0.35));
+      return;
+    }
     let ticking = false;
     const update = () => {
       const y = Math.min(window.scrollY, hero.offsetHeight);
@@ -600,5 +645,6 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
     renderFilters();
     renderTips();
     renderLights();
+    titleScrollIn();
   });
 })();
