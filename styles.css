@@ -423,6 +423,8 @@ p { text-wrap: pretty; }
 .foot__links a { color: var(--ink); font-weight: 900; text-underline-offset: 3px; }
 .foot__motion { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 16px auto 0; font-size: .9rem; }
 .foot__motion[hidden] { display: none; }
+.foot__mail { color: var(--ink); font-weight: 900; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.foot__mail:hover { text-decoration-thickness: 3px; }
 .foot__motion, .foot__motion .share { color: var(--ink); }
 .foot__motion .share { font-weight: 900; }
 
