@@ -29,6 +29,7 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
     "生活整理": "想把日子理一理", "生活日誌": "想把日子理一理",
     "朋友聚會": "想跟朋友熱鬧一下", "聚餐": "想跟朋友熱鬧一下",
     "心態": "想給自己打打氣", "打氣": "想給自己打打氣",
+    "靈感": "想找點靈感", "創作": "想找點靈感",
     "咖啡": "想喝杯咖啡", "咖啡廳": "想喝杯咖啡",
     "展覽": "想去看個展", "看展": "想去看個展",
     "休息": "想好好休息", "睡覺": "想好好休息", "睡覺休息": "想好好休息",
@@ -40,7 +41,7 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
     "想好好休息": "i-moon", "跟人處不太好": "i-people", "被工作讀書追著跑": "i-laptop", "想學點新東西": "i-bulb",
     "想找本書來看": "i-book", "想喝杯咖啡": "i-cup", "想去看個展": "i-frame",
     "想動一動": "i-shoe", "想把日子理一理": "i-check", "想跟朋友熱鬧一下": "i-ticket",
-    "想給自己打打氣": "i-spark",
+    "想給自己打打氣": "i-spark", "想找點靈感": "i-pencil",
   };
   const ALL = "__all__";
   const LED = ["--led-red", "--led-yellow", "--led-green", "--led-blue", "--led-pink"];
@@ -416,6 +417,18 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
     refreshScroll();
   }
 
+  // 左邊欄比畫面高的時候（例如打開「更多心情」），改成捲到底才固定，
+  // 這樣搜尋框一直看得到，不會卡在畫面下面
+  function fitSide() {
+    const side = document.querySelector(".finder__side");
+    if (!side) return;
+    const gap = 24;
+    side.style.top = `${Math.min(gap, window.innerHeight - side.offsetHeight - gap)}px`;
+  }
+  const sideEl = document.querySelector(".finder__side");
+  if (sideEl && "ResizeObserver" in window) new ResizeObserver(fitSide).observe(sideEl);
+  window.addEventListener("resize", fitSide);
+
   // 摺起來的 tips：三行就放得下的，就不要「看全部」按鈕
   function checkClamps() {
     els.tips.querySelectorAll(".tip__more").forEach((btn) => {
@@ -784,5 +797,9 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
     renderTips();
     renderLights();
     titleScrollIn();
+    // 楷體比較晚載入的話，換行位置會變：載完再判斷一次哪些要摺、重算捲動位置和左邊欄
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => { checkClamps(); fitSide(); refreshScroll(); });
+    }
   });
 })();

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 橘色底 + 一杯插著彩色吸管的飲料 -->
+  <rect width="64" height="64" rx="14" fill="#D9620B"/>
+  <path d="M38 10 L32 22" stroke="#17100D" stroke-width="7" stroke-linecap="round"/>
+  <path d="M38 10 L32 22" stroke="#FFD23F" stroke-width="3" stroke-linecap="round"/>
+  <path d="M17 22 H47 L43 53 A3 3 0 0 1 40 56 H24 A3 3 0 0 1 21 53 Z" fill="#FFFFFF" stroke="#17100D" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M19.5 34 H44.5" stroke="#17100D" stroke-width="4"/>
+</svg>
