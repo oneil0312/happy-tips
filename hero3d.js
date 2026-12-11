@@ -1,18 +1,24 @@
 ﻿// 開頭的 3D 杯架帽 + 彩虹 LED 吸管。讀不到 WebGL 時什麼都不做，網站會用平面吸管。
-import * as THREE from "three";
+// three.js 比較大（約 300KB），等網頁其他東西都載完、瀏覽器有空的時候才下載；
+// 在那之前開頭先放平面吸管。
 
 const stage = document.querySelector(".hero__stage");
 const hero = document.querySelector(".hero");
 const reduceMotion = window.MOTION ? window.MOTION.off : window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let THREE;
+
+// 畫不了 3D：把開頭換回平面吸管的版面
+function giveUp() { document.documentElement.classList.remove("webgl"); }
 
 function start() {
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
   } catch (e) {
+    giveUp();
     return;
   }
-  if (!renderer.getContext()) return;
+  if (!renderer.getContext()) { giveUp(); return; }
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -238,4 +244,13 @@ function start() {
   resize();
 }
 
-start();
+function load() {
+  import("three")
+    .then((mod) => { THREE = mod; start(); })
+    .catch(giveUp);
+}
+const whenIdle = (fn) => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 300));
+if (!document.documentElement.classList.contains("webgl")) {
+  // 瀏覽器本來就畫不了 3D，不用下載
+} else if (document.readyState === "complete") whenIdle(load);
+else window.addEventListener("load", () => whenIdle(load), { once: true });

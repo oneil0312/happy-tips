@@ -158,12 +158,18 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
     return list;
   }
 
+  // 網址後面加 ?local，就改讀網站裡的「試算表整理版.csv」，整理完先在本機看效果用
+  const LOCAL_CSV = "試算表整理版.csv";
+  const useLocal = new URLSearchParams(location.search).has("local");
+
   async function loadTips() {
-    if (config.sheetCsvUrl) {
+    const url = useLocal ? LOCAL_CSV : config.sheetCsvUrl;
+    if (url) {
       try {
-        const res = await fetch(config.sheetCsvUrl, { cache: "no-store" });
+        const res = await fetch(url, { cache: "no-store" });
         if (!res.ok) throw new Error(res.status);
         const list = toTips(parseCSV(await res.text()));
+        if (useLocal) showNotice(`現在讀的是網站裡的「${LOCAL_CSV}」，不是 Google 試算表。拿掉網址後面的 ?local 就會換回來。`);
         if (list.length) return list;
         showNotice("試算表讀到了，但裡面還沒有 tips。");
         return [];
@@ -470,7 +476,8 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
 
   // ---------- Sip (hero) ----------
   function visibleStraw() {
-    return [...document.querySelectorAll(".straw")].find((s) => s.offsetParent !== null);
+    // SVG 沒有 offsetParent，用有沒有佔位置來判斷看不看得到
+    return [...document.querySelectorAll(".straw")].find((s) => s.getClientRects().length > 0);
   }
 
   function sip() {

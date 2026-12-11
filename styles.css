@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   --orange: #D9620B;
   --ink: #17100D;
   --clay: #E8B48C;
@@ -22,7 +22,6 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-
 
 body {
   margin: 0;
@@ -99,14 +98,17 @@ p { text-wrap: pretty; }
 .hero__stage { position: relative; }
 .hero__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
 .hero__canvas:active { cursor: grabbing; }
-.hero.has-3d .hero__inner { grid-template-columns: minmax(0, 1.05fr) minmax(280px, .95fr) minmax(0, .9fr); }
-.hero.has-3d .hero__stage { height: clamp(360px, 52vh, 460px); margin: 0 -40px 0 -20px; }
+/* 帽子載好時淡淡地出現，換掉平面吸管 */
+html.motion-ok .hero__canvas { animation: canvas-in .5s ease both; }
+@keyframes canvas-in { from { opacity: 0; } }
+html.webgl .hero__inner { grid-template-columns: minmax(0, 1.05fr) minmax(280px, .95fr) minmax(0, .9fr); }
+html.webgl .hero__stage { height: clamp(360px, 52vh, 460px); margin: 0 -40px 0 -20px; display: flex; align-items: center; justify-content: center; }
 .hero.has-3d .straw { display: none !important; }
-.hero.has-3d .slip { position: relative; z-index: 1; }
+html.webgl .slip { position: relative; z-index: 1; }
 
 .hero__title .char { display: inline-block; }
 .hero__title .line { white-space: nowrap; }
-.hero.has-3d .hero__title { font-size: clamp(3rem, 6vw, 5.6rem); }
+html.webgl .hero__title { font-size: clamp(3rem, 6vw, 5.6rem); }
 
 .hero__show {
   margin: 0 0 .4em;
@@ -240,10 +242,10 @@ p { text-wrap: pretty; }
   font-size: .98rem;
   cursor: pointer;
   white-space: nowrap;
+  display: inline-flex; align-items: center; gap: .35em;
 }
 .mood:hover { background: var(--clay-soft); }
 .mood[aria-pressed="true"] { background: var(--ink); color: var(--white); }
-.mood { display: inline-flex; align-items: center; gap: .35em; }
 
 .icon {
   width: 1.15em; height: 1.15em; flex: none;
@@ -318,8 +320,8 @@ p { text-wrap: pretty; }
   margin: 0;
   display: flex; flex-wrap: wrap; gap: 4px 18px;
   font-size: .9rem; color: var(--muted);
+  align-items: center;
 }
-.tip__meta { align-items: center; }
 .tip__cat {
   display: inline-flex; align-items: center; gap: .3em;
   padding: .05em .55em .05em .35em;
@@ -358,6 +360,7 @@ p { text-wrap: pretty; }
   background: var(--ink);
   color: var(--white);
   padding: clamp(72px, 10vw, 128px) var(--gutter);
+  position: relative;
 }
 .lights > * { max-width: var(--maxw); margin-left: auto; margin-right: auto; }
 
@@ -402,7 +405,6 @@ p { text-wrap: pretty; }
 }
 .bulb--off { cursor: default; }
 .bulb--off::after { background: #2A211D; }
-.lights { position: relative; }
 .peek {
   position: absolute; z-index: 5; width: min(280px, calc(100% - 16px));
   margin: 0 !important;
@@ -421,7 +423,7 @@ p { text-wrap: pretty; }
 }
 .bulb:hover::after, .bulb:focus-visible::after { transform: scale(1.25); }
 .bulb:focus-visible { outline-color: var(--white); }
-/* 打開中的那顆燈：亮著、放大，底下多一個小點 */
+/* 打開中的那顆燈：亮著、放大 */
 .bulb[aria-expanded="true"]::after { background: var(--c); box-shadow: 0 0 14px 3px var(--c); transform: scale(1.3); }
 
 /* 點燈泡打開的卡片：放在那一排燈底下 */
@@ -455,7 +457,6 @@ html.motion-ok .ep-card { animation: ep-card-in .22s cubic-bezier(.2, .8, .2, 1)
 }
 .foot > * { max-width: var(--maxw); margin-left: auto; margin-right: auto; }
 .foot__note { margin-top: 0; font-weight: 700; }
-.foot__note, .foot__links { max-width: var(--maxw); }
 .foot__links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 0; }
 .foot__links:empty { display: none; }
 .foot__links a { color: var(--ink); font-weight: 900; text-underline-offset: 3px; }
@@ -498,8 +499,8 @@ html.motion-ok .ep-card { animation: ep-card-in .22s cubic-bezier(.2, .8, .2, 1)
   .straw--h { display: none; }
   .straw--v { display: block; width: 90px; margin: 8px auto; }
   .slip { min-height: 150px; box-shadow: 6px 6px 0 var(--ink); }
-  .hero.has-3d .hero__inner { grid-template-columns: minmax(0, 1fr); }
-  .hero.has-3d .hero__stage { height: 300px; margin: -8px -16px -24px; }
+  html.webgl .hero__inner { grid-template-columns: minmax(0, 1fr); }
+  html.webgl .hero__stage { height: 300px; margin: -8px -16px -24px; }
   .hero__text { text-align: left; }
 
   .finder { grid-template-columns: minmax(0, 1fr); padding-top: 56px; }
