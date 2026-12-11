@@ -257,13 +257,17 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
     els.finderTitle.textContent = hasMoods ? "我今天……" : "找一則快樂tips";
     els.moods.hidden = !hasMoods;
     if (hasMoods) {
-      // 先放最常用的幾個；選到的那個如果在後面，就整排打開
-      const extra = phrases.length - TOP_MOODS;
-      if (extra > 0 && phrases.indexOf(mood) >= TOP_MOODS) moodsOpen = true;
-      const list = extra > 0 && !moodsOpen ? phrases.slice(0, TOP_MOODS) : phrases;
+      // 先放最常用的幾個；收起來的時候，選到的那個如果排在後面，也要留著看得到
+      const canFold = phrases.length > TOP_MOODS;
+      let list = phrases;
+      if (canFold && !moodsOpen) {
+        list = phrases.slice(0, TOP_MOODS);
+        if (phrases.indexOf(mood) >= TOP_MOODS) list.push(mood);
+      }
+      const extra = phrases.length - list.length;
       chipRow(els.moods, [[ALL, "什麼都想看"], ...list.map((p) => [p, p, MOOD_ICONS[p]])], mood,
         (v) => { mood = v; limit = FIRST_PAGE; renderFilters(); renderTips(); });
-      if (extra > 0) {
+      if (canFold) {
         const toggle = el("button", { class: "mood mood--toggle", type: "button", "aria-expanded": String(moodsOpen),
           text: moodsOpen ? "收起來" : `更多心情（${extra}）` });
         toggle.addEventListener("click", () => {
