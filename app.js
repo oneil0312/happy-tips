@@ -334,7 +334,10 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
   function relatedWords(term) {
     const words = new Set();
     SEARCH_GROUPS.forEach((group) => {
-      if (group.some((w) => w === term || (w.length > 1 && term.includes(w)) || (term.length > 1 && w.includes(term)))) {
+      // 英文字要整個字對上才算（不然 airpods 會因為裡面有 ai 就找出 AI 的 tips）
+      const inside = (small, big) => small.length > 1 && big.includes(small) &&
+        (!/^[a-z0-9]+$/.test(small) || new RegExp(`(^|[^a-z0-9])${small}([^a-z0-9]|$)`).test(big));
+      if (group.some((w) => w === term || inside(w, term) || inside(term, w))) {
         group.forEach((w) => { if (w !== term) words.add(w); });
       }
     });
