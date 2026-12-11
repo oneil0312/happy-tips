@@ -61,6 +61,13 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
     peek: $("peek"), slipShare: $("slip-share"), moreTips: $("more-tips"),
   };
   let allEps = [];
+  let epInfo = new Map();
+  // 每一集的收聽頁，放在 episodes.js（從節目 RSS 產生）；只接受 https 網址
+  const EP_LINKS = window.EPISODE_LINKS || {};
+  const listenUrl = (t) => {
+    const url = EP_LINKS[t.ep != null ? `EP${t.ep}` : t.epLabel] || "";
+    return /^https:\/\//.test(url) ? url : "";
+  };
 
   let tips = [];
   let mood = ALL;
@@ -174,6 +181,12 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
     });
     // 試算表裡列出的所有集數（包含還沒整理的），燈串會用到
     list.allEps = rows.slice(1).map((r) => parseEp(r[0] || "")).filter((n) => n != null);
+    // 還沒整理的集數也記下集名，沒亮的燈滑過去才有東西看
+    list.epInfo = new Map();
+    rows.slice(1).forEach((r) => {
+      const ep = parseEp((r[0] || "").trim());
+      if (ep != null) list.epInfo.set(ep, { title: cell(r, titleCol), time: normTime(cell(r, timeCol)) });
+    });
     return list;
   }
 
@@ -545,7 +558,11 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
       byEp.get(key).n++;
     });
     // 試算表有列出、但還沒整理的集數，也放一顆不亮的燈
-    allEps.forEach((ep) => { if (!byEp.has(ep)) byEp.set(ep, { t: { ep, pos: ep, epLabel: `EP${ep}`, year: null }, i: -1, n: 0 }); });
+    allEps.forEach((ep) => {
+      if (byEp.has(ep)) return;
+      const info = epInfo.get(ep) || {};
+      byEp.set(ep, { t: { ep, pos: ep, epLabel: `EP${ep}`, year: null, title: info.title || "", time: info.time || "" }, i: -1, n: 0 });
+    });
     const eps = [...byEp.values()];
     const hasYears = eps.some(({ t }) => t.year);
     // 「整理了幾集」只算有集數的，特集不算
@@ -578,7 +595,16 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
       items.sort((a, b) => (posOf(a.t) ?? 0) - (posOf(b.t) ?? 0));
       let litIndex = 0;
       const wire = el("div", { class: "wire" }, items.map(({ t, i, n: count }) => {
-        if (!count) return el("span", { class: "bulb bulb--off", "aria-hidden": "true" });
+        if (!count) {
+          // 沒亮的燈：滑過去看集名，點了打開一張只有集名和收聽連結的卡片
+          // tabindex -1：不放進 Tab 順序，免得鍵盤要按過幾十顆還沒整理的燈
+          const off = el("button", { class: "bulb bulb--off", type: "button", tabindex: "-1",
+            "aria-label": `${epText(t)}${t.title ? `「${t.title}」` : ""}，還沒整理`, "aria-expanded": "false" });
+          off.addEventListener("click", () => { hidePeek(); openEpCard(off, epKey(t), t); });
+          off.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch" && openBulb !== off) showPeek(off, epKey(t), t); });
+          off.addEventListener("pointerleave", hidePeek);
+          return off;
+        }
         const desc = `${epText(t)}，${count} 則快樂tips`;
         const b = el("button", { class: "bulb", type: "button", "aria-label": desc, "aria-expanded": "false" });
         b.style.setProperty("--c", `var(${LED[(t.ep ?? litIndex) % LED.length]})`);
@@ -607,13 +633,14 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
   }
 
   // 燈泡預覽：滑過或用鍵盤移到燈泡上，顯示那一集的 tips
-  function showPeek(bulb, key) {
-    const items = tips.filter((t) => epKey(t) === key);
-    if (!items.length) return;
-    const first = items[0];
+  function showPeek(bulb, key, placeholder) {
+    const items = placeholder ? [] : tips.filter((t) => epKey(t) === key);
+    if (!items.length && !placeholder) return;
+    const first = items[0] || placeholder;
     els.peek.replaceChildren(
       el("p", { class: "peek__ep", text: epText(first) }),
       first.title ? el("p", { class: "peek__title", text: first.title }) : null,
+      placeholder ? el("p", { class: "peek__tip", text: "還沒整理" }) : null,
       ...items.slice(0, 3).map((t) => {
         const plain = t.text.replace(URL_RE, "").replace(/\s+/g, " ").trim();
         const short = [...plain].length > 34 ? [...plain].slice(0, 34).join("") + "…" : plain;
@@ -641,23 +668,36 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
     }
     openBulb = null;
   }
-  function openEpCard(bulb, key) {
+  // 卡片上方：第幾集、集名，還有「收聽這集」和快樂tips 從幾分開始
+  function epHead(first, label, close) {
+    const url = listenUrl(first);
+    const listen = url || first.time
+      ? el("p", { class: "ep-card__listen" }, [
+          url ? el("a", { href: url, target: "_blank", rel: "noopener", text: "收聽這集" }) : null,
+          first.time ? el("span", { class: "ep-card__time", text: timeText(first.time) }) : null,
+        ])
+      : null;
+    return el("div", { class: "ep-card__head" }, [
+      el("div", {}, [
+        el("p", { class: "ep-card__ep", text: label }),
+        first.title ? el("p", { class: "ep-card__title", text: first.title }) : null,
+        listen,
+      ]),
+      close,
+    ]);
+  }
+  // placeholder：還沒整理的集數（沒亮的燈）只有集名，卡片裡放一句邀請
+  function openEpCard(bulb, key, placeholder) {
     if (openBulb === bulb) { closeEpCard(false); return; }
     closeEpCard(false);
-    const items = tips.filter((t) => epKey(t) === key);
-    if (!items.length) return;
-    const first = items[0], label = epText(first);
+    const items = placeholder ? [] : tips.filter((t) => epKey(t) === key);
+    if (!items.length && !placeholder) return;
+    const first = items[0] || placeholder, label = epText(first);
     const close = el("button", { class: "ep-card__close", type: "button", "aria-label": "關掉這張卡片", text: "關掉" });
     close.addEventListener("click", () => closeEpCard(true));
     const card = el("div", { class: "ep-card", id: "ep-card", role: "region", "aria-label": `${label}的快樂tips` }, [
-      el("div", { class: "ep-card__head" }, [
-        el("div", {}, [
-          el("p", { class: "ep-card__ep", text: label }),
-          first.title ? el("p", { class: "ep-card__title", text: first.title }) : null,
-          first.time ? el("p", { class: "ep-card__time", text: timeText(first.time) }) : null,
-        ]),
-        close,
-      ]),
+      epHead(first, label, close),
+      placeholder ? el("p", { class: "ep-card__empty", text: "這集的快樂tips 還沒整理。有聽到的話，歡迎寫信告訴我！" }) : null,
       ...items.map((t) => {
         const text = el("p", { class: "ep-card__text" });
         fillText(text, t.text);
@@ -833,6 +873,7 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
   renderListen();
   loadTips().then((list) => {
     allEps = list.allEps || [];
+    epInfo = list.epInfo || new Map();
     // 新的集數在前；同一集照試算表的欄位順序
     tips = list.map((t, k) => ({ t, k }))
       .sort((a, b) => ((posOf(b.t) ?? -1) - (posOf(a.t) ?? -1)) || (a.k - b.k))
