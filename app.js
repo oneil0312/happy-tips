@@ -141,16 +141,35 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
     }
 
     // 格式二：第一欄是集數，後面每一欄是一個人（Kai、Wayne、來賓…），一格一則
-    const people = header.slice(1).map((name, i) => ({ name, i: i + 1 })).filter((p) => p.name);
+    // 「集名」「快樂tips時間」這兩欄是那一集的資料，不是人
+    const titleCol = findCol(header, ["集名", "標題", "集數/標題"]);
+    const timeCol = findCol(header, ["快樂tips時間", "開始時間", "開始時間戳記", "時間"]);
+    const people = header.map((name, i) => ({ name, i }))
+      .filter((p) => p.i > 0 && p.name && p.i !== titleCol && p.i !== timeCol);
+    const cell = (r, i) => (i >= 0 && r[i] != null ? r[i].trim() : "");
+    // Google 試算表會把「39:50」當成 39 小時 50 分，變成「39:50:00」；一集不會超過 3 小時，所以換回分:秒
+    const normTime = (t) => {
+      const m = t.match(/^(\d+):(\d{2}):(\d{2})(?::00)?$/);
+      if (!m) return t;
+      const [, a, b, c] = m;
+      if (Number(a) >= 3) return `${Number(a)}:${b}`;
+      return `${Number(a)}:${b}:${c}`;
+    };
     const list = [];
+    let lastEp = 0;
     rows.slice(1).forEach((r) => {
       const epLabel = (r[0] || "").trim();
+      const title = cell(r, titleCol), time = normTime(cell(r, timeCol));
+      // 沒有集數的（例如特集）就排在前一集後面
+      const ep = parseEp(epLabel);
+      const pos = ep != null ? ep : lastEp + 0.5;
+      if (ep != null) lastEp = ep;
       people.forEach(({ name, i }) => {
         const raw = (r[i] || "").trim();
         if (!raw) return;
         const { text, cats } = splitTags(raw);
         if (!text) return;
-        list.push({ ep: parseEp(epLabel), epLabel, title: "", who: name, link: "", year: null, text, cats });
+        list.push({ ep, pos, epLabel, title, time, who: name, link: "", year: null, text, cats });
       });
     });
     // 試算表裡列出的所有集數（包含還沒整理的），燈串會用到
@@ -186,6 +205,10 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
 
   // ---------- Helpers ----------
   const epText = (t) => (t.ep != null ? `第 ${t.ep} 集` : t.epLabel || "");
+  // 同一集的 tips 用這個認：有集數用集數，沒有就用第一欄寫的（例如「特集」）
+  const epKey = (t) => (t.ep != null ? t.ep : t.epLabel);
+  const posOf = (t) => (t.pos != null ? t.pos : t.ep);
+  const timeText = (time) => `快樂tips 從 ${time} 開始`;
   const tipId = (i) => `tip-${i}`;
   const moodLabel = (cat) => MOOD_PHRASES[cat] || MOOD_PHRASES[cat.toLowerCase()] || cat;
   const whoText = (t) => (t.who ? (t.who === "來賓" ? "來賓推薦" : `${t.who} 推薦`) : "");
@@ -407,7 +430,8 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
       const meta = el("div", { class: "tip__meta" }, [
         t.who ? el("span", { class: "tip__who", text: whoText(t) }) : null,
         ...t.cats.map((c) => el("span", { class: "tip__cat" }, [catIcon(c), c])),
-        t.title ? el("span", { text: `〈${t.title}〉` }) : null,
+        t.title ? el("span", { class: "tip__title", text: `〈${t.title}〉` }) : null,
+        t.time ? el("span", { class: "tip__time", text: `${t.time} 開始` }) : null,
         t.link ? el("a", { class: "tip__listen", href: t.link, target: "_blank", rel: "noopener", text: "收聽這集" }) : null,
         shareBtn,
       ]);
@@ -492,7 +516,7 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
       els.slipTip.hidden = false;
       fillText(els.slipText, t.text);
       els.slipText.classList.toggle("is-long", [...t.text].length > 40);
-      els.slipMeta.textContent = [epText(t), whoText(t), ...t.cats].filter(Boolean).join("　");
+      els.slipMeta.textContent = [epText(t), t.title ? `〈${t.title}〉` : "", whoText(t), ...t.cats].filter(Boolean).join("　");
       slipTip = t;
       els.sip.disabled = false; els.again.disabled = false;
     };
@@ -518,18 +542,20 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
       byEp.get(key).n++;
     });
     // 試算表有列出、但還沒整理的集數，也放一顆不亮的燈
-    allEps.forEach((ep) => { if (!byEp.has(ep)) byEp.set(ep, { t: { ep, epLabel: `EP${ep}`, year: null }, i: -1, n: 0 }); });
+    allEps.forEach((ep) => { if (!byEp.has(ep)) byEp.set(ep, { t: { ep, pos: ep, epLabel: `EP${ep}`, year: null }, i: -1, n: 0 }); });
     const eps = [...byEp.values()];
     const hasYears = eps.some(({ t }) => t.year);
-    const doneEps = eps.filter((e) => e.n > 0).length;
+    // 「整理了幾集」只算有集數的，特集不算
+    const numbered = eps.filter((e) => e.t.ep != null);
+    const doneEps = numbered.filter((e) => e.n > 0).length;
 
     // 分成兩段，手機上只會在逗號後面換行
     els.lightsTitle.replaceChildren(
       el("span", { class: "keep", text: hasYears ? "每一年的快樂，" : "每一集的快樂，" }),
       el("span", { class: "keep", text: "串成一條燈" }),
     );
-    els.lightsLede.textContent = eps.length > doneEps
-      ? `目前整理了 ${doneEps} 集，總共 ${eps.length} 集。亮著的燈點一下，就能看那一集的 tips。`
+    els.lightsLede.textContent = numbered.length > doneEps
+      ? `目前整理了 ${doneEps} 集，總共 ${numbered.length} 集。亮著的燈點一下，就能看那一集的 tips。`
       : "一顆燈是一集。點一下，就能看那一集的 tips。";
 
     const groups = new Map();
@@ -537,16 +563,16 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
     eps.forEach((e) => {
       let key;
       if (hasYears) key = e.t.year ? String(e.t.year) : "其他";
-      else if (e.t.ep != null) { const s = Math.floor((e.t.ep - 1) / 50) * 50 + 1; key = `${s}–${Math.min(s + 49, maxEp)}集`; }
+      else if (posOf(e.t) != null) { const s = Math.floor((posOf(e.t) - 1) / 50) * 50 + 1; key = `${s}–${Math.min(s + 49, maxEp)}集`; }
       else key = "其他";
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(e);
     });
 
-    const minEp = (items) => Math.min(...items.map((e) => e.t.ep ?? Infinity));
+    const minEp = (items) => Math.min(...items.map((e) => posOf(e.t) ?? Infinity));
     const ordered = [...groups.entries()].sort((a, b) => minEp(a[1]) - minEp(b[1]));
     const rows = ordered.map(([label, items]) => {
-      items.sort((a, b) => (a.t.ep ?? 0) - (b.t.ep ?? 0));
+      items.sort((a, b) => (posOf(a.t) ?? 0) - (posOf(b.t) ?? 0));
       let litIndex = 0;
       const wire = el("div", { class: "wire" }, items.map(({ t, i, n: count }) => {
         if (!count) return el("span", { class: "bulb bulb--off", "aria-hidden": "true" });
@@ -555,11 +581,11 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
         b.style.setProperty("--c", `var(${LED[(t.ep ?? litIndex) % LED.length]})`);
         b.style.setProperty("--d", reduceMotion ? "0s" : `${Math.min(litIndex * 0.06, 1.4)}s`);
         litIndex++;
-        b.addEventListener("click", () => { hidePeek(); openEpCard(b, t.ep); });
+        b.addEventListener("click", () => { hidePeek(); openEpCard(b, epKey(t)); });
         // 卡片已經打開的那顆燈，就不用再跳預覽
-        b.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch" && openBulb !== b) showPeek(b, t.ep); });
+        b.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch" && openBulb !== b) showPeek(b, epKey(t)); });
         b.addEventListener("pointerleave", hidePeek);
-        b.addEventListener("focus", () => { if (openBulb !== b) showPeek(b, t.ep); });
+        b.addEventListener("focus", () => { if (openBulb !== b) showPeek(b, epKey(t)); });
         b.addEventListener("blur", hidePeek);
         return b;
       }));
@@ -578,11 +604,13 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
   }
 
   // 燈泡預覽：滑過或用鍵盤移到燈泡上，顯示那一集的 tips
-  function showPeek(bulb, ep) {
-    const items = tips.filter((t) => t.ep === ep);
+  function showPeek(bulb, key) {
+    const items = tips.filter((t) => epKey(t) === key);
     if (!items.length) return;
+    const first = items[0];
     els.peek.replaceChildren(
-      el("p", { class: "peek__ep", text: `第 ${ep} 集` }),
+      el("p", { class: "peek__ep", text: epText(first) }),
+      first.title ? el("p", { class: "peek__title", text: first.title }) : null,
       ...items.slice(0, 3).map((t) => {
         const plain = t.text.replace(URL_RE, "").replace(/\s+/g, " ").trim();
         const short = [...plain].length > 34 ? [...plain].slice(0, 34).join("") + "…" : plain;
@@ -610,15 +638,23 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
     }
     openBulb = null;
   }
-  function openEpCard(bulb, ep) {
+  function openEpCard(bulb, key) {
     if (openBulb === bulb) { closeEpCard(false); return; }
     closeEpCard(false);
-    const items = tips.filter((t) => t.ep === ep);
+    const items = tips.filter((t) => epKey(t) === key);
     if (!items.length) return;
+    const first = items[0], label = epText(first);
     const close = el("button", { class: "ep-card__close", type: "button", "aria-label": "關掉這張卡片", text: "關掉" });
     close.addEventListener("click", () => closeEpCard(true));
-    const card = el("div", { class: "ep-card", id: "ep-card", role: "region", "aria-label": `第 ${ep} 集的快樂tips` }, [
-      el("div", { class: "ep-card__head" }, [el("p", { class: "ep-card__ep", text: `第 ${ep} 集` }), close]),
+    const card = el("div", { class: "ep-card", id: "ep-card", role: "region", "aria-label": `${label}的快樂tips` }, [
+      el("div", { class: "ep-card__head" }, [
+        el("div", {}, [
+          el("p", { class: "ep-card__ep", text: label }),
+          first.title ? el("p", { class: "ep-card__title", text: first.title }) : null,
+          first.time ? el("p", { class: "ep-card__time", text: timeText(first.time) }) : null,
+        ]),
+        close,
+      ]),
       ...items.map((t) => {
         const text = el("p", { class: "ep-card__text" });
         fillText(text, t.text);
@@ -796,7 +832,7 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
     allEps = list.allEps || [];
     // 新的集數在前；同一集照試算表的欄位順序
     tips = list.map((t, k) => ({ t, k }))
-      .sort((a, b) => ((b.t.ep ?? -1) - (a.t.ep ?? -1)) || (a.k - b.k))
+      .sort((a, b) => ((posOf(b.t) ?? -1) - (posOf(a.t) ?? -1)) || (a.k - b.k))
       .map(({ t }) => t);
     els.slipCount.textContent = tips.length;
     els.sip.disabled = tips.length === 0;

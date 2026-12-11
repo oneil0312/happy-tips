@@ -439,6 +439,12 @@ html.motion-ok .ep-card { animation: ep-card-in .22s cubic-bezier(.2, .8, .2, 1)
 @keyframes ep-card-in { from { opacity: 0; transform: translateY(-6px); } }
 .ep-card__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 .ep-card__ep { margin: 0; font-weight: 900; font-size: 1.15rem; color: var(--orange); }
+.ep-card__head > div { flex: 1; min-width: 0; }
+.ep-card__close { flex-shrink: 0; white-space: nowrap; }
+.ep-card__title { margin: 2px 0 0; font-weight: 700; line-height: 1.4; }
+.ep-card__time { margin: 2px 0 0; font-size: .88rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.peek__title { margin: -2px 0 6px; font-size: .85rem; font-weight: 700; line-height: 1.35; }
+.tip__time { font-variant-numeric: tabular-nums; }
 .ep-card__close {
   appearance: none; border: 2px solid var(--ink); background: var(--white); border-radius: 999px;
   padding: .1em .8em; font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer;
@@ -457,6 +463,7 @@ html.motion-ok .ep-card { animation: ep-card-in .22s cubic-bezier(.2, .8, .2, 1)
 }
 .foot > * { max-width: var(--maxw); margin-left: auto; margin-right: auto; }
 .foot__note { margin-top: 0; font-weight: 700; }
+.foot__thanks { margin: 0 auto 1em; font-weight: 700; }
 .foot__links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 0; }
 .foot__links:empty { display: none; }
 .foot__links a { color: var(--ink); font-weight: 900; text-underline-offset: 3px; }
