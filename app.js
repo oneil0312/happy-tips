@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   "use strict";
 
   const config = window.TIPS_CONFIG || {};
@@ -17,14 +17,17 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
     "喝酒": "想喝一杯", "調酒": "想喝一杯",
     "紓壓": "想放鬆一下", "放鬆": "想放鬆一下",
     "心情": "心情卡卡的", "心情卡卡": "心情卡卡的",
-    "動畫": "想找東西看", "追劇": "想找東西看", "影片": "想找東西看", "youtube": "想找東西看",
+    "動畫": "想找東西看", "追劇": "想找東西看", "電影": "想找東西看", "影片": "想找東西看", "youtube": "想找東西看",
     "音樂": "想找歌來聽",
     "小物": "想買點小東西", "好物": "想買點小東西",
     "旅行": "想出去走走", "旅遊": "想出去走走",
     "人際關係": "跟人處不太好",
     "工作讀書": "被工作讀書追著跑",
     "學習": "想學點新東西", "知識": "想學點新東西",
-    "閱讀": "想找本書來看", "看書": "想找本書來看", "書": "想找本書來看",
+    "閱讀": "想找本書來看", "看書": "想找本書來看", "書": "想找本書來看", "漫畫": "想找本書來看",
+    "運動": "想動一動", "跑步": "想動一動",
+    "生活整理": "想把日子理一理", "生活日誌": "想把日子理一理",
+    "朋友聚會": "想跟朋友熱鬧一下", "聚餐": "想跟朋友熱鬧一下",
     "咖啡": "想喝杯咖啡", "咖啡廳": "想喝杯咖啡",
     "展覽": "想去看個展", "看展": "想去看個展",
     "休息": "想好好休息", "睡覺": "想好好休息", "睡覺休息": "想好好休息",
@@ -35,6 +38,7 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
     "想找東西看": "i-tv", "想找歌來聽": "i-note", "想買點小東西": "i-bag", "想出去走走": "i-case",
     "想好好休息": "i-moon", "跟人處不太好": "i-people", "被工作讀書追著跑": "i-laptop", "想學點新東西": "i-bulb",
     "想找本書來看": "i-book", "想喝杯咖啡": "i-cup", "想去看個展": "i-frame",
+    "想動一動": "i-shoe", "想把日子理一理": "i-check", "想跟朋友熱鬧一下": "i-ticket",
   };
   const ALL = "__all__";
   const LED = ["--led-red", "--led-yellow", "--led-green", "--led-blue", "--led-pink"];
@@ -51,7 +55,7 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
     count: $("count"), empty: $("empty"), notice: $("notice"),
     rows: $("light-rows"), listen: $("listen-links"),
     lightsTitle: $("lights-title"), lightsLede: document.querySelector(".lights__lede"),
-    peek: $("peek"), slipShare: $("slip-share"),
+    peek: $("peek"), slipShare: $("slip-share"), moreTips: $("more-tips"),
   };
   let allEps = [];
 
@@ -59,6 +63,10 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
   let mood = ALL;
   let person = ALL;
   let query = "";
+  // 沒有篩選的時候，先只放最新幾則，按「再看」才多放
+  const FIRST_PAGE = 12, NEXT_PAGE = 10, TOP_MOODS = 8;
+  let limit = FIRST_PAGE;
+  let moodsOpen = false;
   let lastSip = -1;
 
   // ---------- CSV ----------
@@ -239,18 +247,32 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
 
   function renderFilters() {
     // 情境（#標籤）：同一個情境說法只出現一次
-    const phraseToCats = new Map();
-    tips.forEach((t) => t.cats.forEach((c) => {
-      const p = moodLabel(c);
-      if (!phraseToCats.has(p)) phraseToCats.set(p, new Set());
-      phraseToCats.get(p).add(c);
-    }));
-    const hasMoods = phraseToCats.size > 0;
+    // 每個情境有幾則，最常用的排前面
+    const phraseCount = new Map();
+    tips.forEach((t) => new Set(t.cats.map(moodLabel)).forEach((p) => phraseCount.set(p, (phraseCount.get(p) || 0) + 1)));
+    const phrases = [...phraseCount.keys()].sort((a, b) => phraseCount.get(b) - phraseCount.get(a));
+    const hasMoods = phrases.length > 0;
     els.finderTitle.textContent = hasMoods ? "我今天……" : "找一則快樂tips";
     els.moods.hidden = !hasMoods;
     if (hasMoods) {
-      chipRow(els.moods, [[ALL, "什麼都想看"], ...[...phraseToCats.keys()].map((p) => [p, p, MOOD_ICONS[p]])], mood,
-        (v) => { mood = v; renderFilters(); renderTips(); });
+      // 先放最常用的幾個；選到的那個如果在後面，就整排打開
+      const extra = phrases.length - TOP_MOODS;
+      if (extra > 0 && phrases.indexOf(mood) >= TOP_MOODS) moodsOpen = true;
+      const list = extra > 0 && !moodsOpen ? phrases.slice(0, TOP_MOODS) : phrases;
+      chipRow(els.moods, [[ALL, "什麼都想看"], ...list.map((p) => [p, p, MOOD_ICONS[p]])], mood,
+        (v) => { mood = v; limit = FIRST_PAGE; renderFilters(); renderTips(); });
+      if (extra > 0) {
+        const toggle = el("button", { class: "mood mood--toggle", type: "button", "aria-expanded": String(moodsOpen),
+          text: moodsOpen ? "收起來" : `更多心情（${extra}）` });
+        toggle.addEventListener("click", () => {
+          moodsOpen = !moodsOpen;
+          renderFilters();
+          // 打開後焦點留在第一個新出現的按鈕，收起來就回到切換按鈕
+          const target = moodsOpen ? els.moods.children[TOP_MOODS + 1] : els.moods.querySelector(".mood--toggle");
+          if (target) target.focus();
+        });
+        els.moods.append(toggle);
+      }
     }
 
     // 誰推薦的
@@ -258,7 +280,7 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
     els.peopleWrap.hidden = people.length < 2;
     if (people.length >= 2) {
       chipRow(els.people, [[ALL, "大家"], ...people.map((p) => [p, p])], person,
-        (v) => { person = v; renderFilters(); renderTips(); });
+        (v) => { person = v; limit = FIRST_PAGE; renderFilters(); renderTips(); });
     }
   }
 
@@ -334,7 +356,15 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
       shown = shown.map((r) => [r.t, r.i]);
     }
 
-    els.tips.replaceChildren(...shown.map(([t, i]) => {
+    // 選了心情或打了搜尋就全部列出來；只是隨便逛的話，先放最新幾則
+    const total = shown.length;
+    const paged = mood === ALL && !query;
+    const visible = paged ? shown.slice(0, limit) : shown;
+    const left = total - visible.length;
+    els.moreTips.hidden = left <= 0;
+    els.moreTips.textContent = `再看 ${Math.min(NEXT_PAGE, left)} 則（還有 ${left} 則）`;
+
+    els.tips.replaceChildren(...visible.map(([t, i]) => {
       const len = [...t.text.replace(URL_RE, "")].length;
       const size = len <= 16 ? " tip--short" : len > 40 ? " tip--long" : "";
       const ep = el("div", { class: "tip__ep" });
@@ -344,9 +374,9 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
       const text = el("p", { class: "tip__text", id: `${tipId(i)}-text` });
       fillText(text, t.text);
 
-      // 很長的 tips 先摺起來
+      // 長一點的 tips 先摺成三行；畫完之後 checkClamps 會把其實沒被切到的按鈕拿掉
       const lines = t.text.split("\n").length;
-      const long = lines > 5 || len > 150;
+      const long = lines > 3 || len > 60;
       let more = null;
       if (long) {
         text.classList.add("is-clamped");
@@ -371,12 +401,30 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
       return el("li", { class: "tip" + size, id: tipId(i) }, [ep, el("div", {}, [text, more, meta])]);
     }));
 
-    els.count.textContent = !shown.length ? ""
-      : anyExact ? `找到 ${shown.length} 則`
-      : `沒有剛好寫到「${query}」的，這 ${shown.length} 則可能有關`;
-    els.empty.hidden = shown.length > 0 || !tips.length;
+    els.count.textContent = !total ? ""
+      : !anyExact ? `沒有剛好寫到「${query}」的，這 ${total} 則可能有關`
+      : left > 0 ? `最新的 ${visible.length} 則，總共 ${total} 則`
+      : `找到 ${total} 則`;
+    els.empty.hidden = total > 0 || !tips.length;
+    checkClamps();
     refreshScroll();
   }
+
+  // 摺起來的 tips：三行就放得下的，就不要「看全部」按鈕
+  function checkClamps() {
+    els.tips.querySelectorAll(".tip__more").forEach((btn) => {
+      const text = document.getElementById(btn.getAttribute("aria-controls"));
+      if (!text) return;
+      const open = btn.getAttribute("aria-expanded") === "true";
+      if (open) return;
+      text.classList.add("is-clamped");
+      const cut = text.scrollHeight > text.clientHeight + 2;
+      text.classList.toggle("is-clamped", cut);
+      btn.hidden = !cut;
+    });
+  }
+  let clampTimer;
+  window.addEventListener("resize", () => { clearTimeout(clampTimer); clampTimer = setTimeout(checkClamps, 150); });
 
   // 列表長度變了，ScrollTrigger 要重新算位置
   let refreshTimer;
@@ -455,8 +503,8 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
       el("span", { class: "keep", text: "串成一條燈" }),
     );
     els.lightsLede.textContent = eps.length > doneEps
-      ? `目前整理了 ${doneEps} 集，總共 ${eps.length} 集。亮著的燈點一下，就跳到那一集的 tips。`
-      : "一顆燈是一集。點一下，就跳到那一集的 tips。";
+      ? `目前整理了 ${doneEps} 集，總共 ${eps.length} 集。亮著的燈點一下，就能看那一集的 tips。`
+      : "一顆燈是一集。點一下，就能看那一集的 tips。";
 
     const groups = new Map();
     const maxEp = Math.max(0, ...eps.map((e) => e.t.ep ?? 0));
@@ -477,19 +525,21 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
       const wire = el("div", { class: "wire" }, items.map(({ t, i, n: count }) => {
         if (!count) return el("span", { class: "bulb bulb--off", "aria-hidden": "true" });
         const desc = `${epText(t)}，${count} 則快樂tips`;
-        const b = el("button", { class: "bulb", type: "button", "aria-label": desc });
+        const b = el("button", { class: "bulb", type: "button", "aria-label": desc, "aria-expanded": "false" });
         b.style.setProperty("--c", `var(${LED[(t.ep ?? litIndex) % LED.length]})`);
         b.style.setProperty("--d", reduceMotion ? "0s" : `${Math.min(litIndex * 0.06, 1.4)}s`);
         litIndex++;
-        b.addEventListener("click", () => { hidePeek(); jumpTo(i); });
-        b.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch") showPeek(b, t.ep); });
+        b.addEventListener("click", () => { hidePeek(); openEpCard(b, t.ep); });
+        // 卡片已經打開的那顆燈，就不用再跳預覽
+        b.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch" && openBulb !== b) showPeek(b, t.ep); });
         b.addEventListener("pointerleave", hidePeek);
-        b.addEventListener("focus", () => showPeek(b, t.ep));
+        b.addEventListener("focus", () => { if (openBulb !== b) showPeek(b, t.ep); });
         b.addEventListener("blur", hidePeek);
         return b;
       }));
       return el("div", { class: "lights__row" }, [el("div", { class: "lights__year", text: label }), wire]);
     });
+    openBulb = null;
     els.rows.replaceChildren(...rows);
     document.getElementById("lights").hidden = rows.length === 0;
 
@@ -523,18 +573,48 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
   }
   function hidePeek() { els.peek.hidden = true; }
 
-  function jumpTo(i) {
-    // 有篩選才需要重畫列表；重畫完馬上重算捲動位置，
-    // 不能等到捲動途中才重算，不然會把正在往上捲的頁面卡住
-    const filtered = mood !== ALL || person !== ALL || query !== "";
-    mood = ALL; person = ALL; query = ""; els.search.value = "";
-    if (filtered) { renderFilters(); renderTips(); }
-    refreshScroll(true);
-    const row = document.getElementById(tipId(i));
-    if (!row) return;
-    row.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
-    row.classList.add("is-found");
-    setTimeout(() => row.classList.remove("is-found"), 2200);
+  // 點燈泡：在那一排燈下面打開一張卡片，放那一集的 tips（不捲動、不動到上面的列表）
+  let openBulb = null;
+  function closeEpCard(returnFocus) {
+    const card = els.rows.querySelector(".ep-card");
+    if (card) card.remove();
+    if (openBulb) {
+      openBulb.setAttribute("aria-expanded", "false");
+      if (returnFocus) openBulb.focus();
+    }
+    openBulb = null;
+  }
+  function openEpCard(bulb, ep) {
+    if (openBulb === bulb) { closeEpCard(false); return; }
+    closeEpCard(false);
+    const items = tips.filter((t) => t.ep === ep);
+    if (!items.length) return;
+    const close = el("button", { class: "ep-card__close", type: "button", "aria-label": "關掉這張卡片", text: "關掉" });
+    close.addEventListener("click", () => closeEpCard(true));
+    const card = el("div", { class: "ep-card", id: "ep-card", role: "region", "aria-label": `第 ${ep} 集的快樂tips` }, [
+      el("div", { class: "ep-card__head" }, [el("p", { class: "ep-card__ep", text: `第 ${ep} 集` }), close]),
+      ...items.map((t) => {
+        const text = el("p", { class: "ep-card__text" });
+        fillText(text, t.text);
+        const shareBtn = el("button", { class: "share", type: "button", text: "分享" });
+        shareBtn.addEventListener("click", () => share(t, shareBtn));
+        return el("div", { class: "ep-card__tip" }, [
+          text,
+          el("div", { class: "tip__meta" }, [
+            t.who ? el("span", { class: "tip__who", text: whoText(t) }) : null,
+            ...t.cats.map((c) => el("span", { class: "tip__cat" }, [catIcon(c), c])),
+            shareBtn,
+          ]),
+        ]);
+      }),
+    ]);
+    card.addEventListener("keydown", (e) => { if (e.key === "Escape") closeEpCard(true); });
+    bulb.closest(".lights__row").append(card);
+    bulb.setAttribute("aria-expanded", "true");
+    openBulb = bulb;
+    // 卡片下緣跑出畫面的話，輕輕往下捲到剛好看得到
+    const r = card.getBoundingClientRect();
+    if (r.bottom > innerHeight) window.scrollBy({ top: Math.min(r.bottom - innerHeight + 16, r.top - 16), behavior: reduceMotion ? "auto" : "smooth" });
   }
 
   // ---------- GSAP + ScrollTrigger ----------
@@ -582,9 +662,17 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
 
   // ---------- Init ----------
   let searchTimer;
+  els.moreTips.addEventListener("click", () => {
+    const first = limit;
+    limit += NEXT_PAGE;
+    renderTips();
+    // 讓鍵盤使用者接著讀新放出來的第一則
+    const row = els.tips.children[first];
+    if (row) { row.tabIndex = -1; row.focus({ preventScroll: true }); }
+  });
   els.search.addEventListener("input", () => {
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => { query = els.search.value.trim(); renderTips(); }, 120);
+    searchTimer = setTimeout(() => { query = els.search.value.trim(); limit = FIRST_PAGE; renderTips(); }, 120);
   });
   els.sip.addEventListener("click", sip);
   els.again.addEventListener("click", sip);

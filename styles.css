@@ -290,7 +290,6 @@ p { text-wrap: pretty; }
   scroll-margin-top: 24px;
   transition: background-color .6s ease;
 }
-.tip.is-found { background: var(--clay-soft); }
 
 .tip__ep {
   font-weight: 900;
@@ -328,7 +327,7 @@ p { text-wrap: pretty; }
 }
 .tip__cat .icon { width: 1.05em; height: 1.05em; }
 .tip__text.is-clamped {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3;
   overflow: hidden;
 }
 .tip__more {
@@ -339,6 +338,20 @@ p { text-wrap: pretty; }
 .tip__listen { color: var(--cap); font-weight: 700; text-underline-offset: 3px; }
 
 .empty { margin: 24px 0; color: var(--muted); }
+
+.mood--toggle { border-style: dashed; background: transparent; }
+.mood--toggle:hover { border-style: solid; }
+
+.more-tips {
+  appearance: none; display: block; width: 100%;
+  margin: 8px 0 0; padding: .8em 1em;
+  border: 2px dashed var(--ink); border-radius: 14px; background: transparent;
+  font: inherit; font-weight: 700; color: var(--ink); cursor: pointer;
+}
+.more-tips:hover { border-style: solid; background: var(--clay-soft); }
+.more-tips[hidden], .tip__more[hidden] { display: none; }
+.tip:focus { outline: none; }
+.tip:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 
 /* ---------- Lights ---------- */
 .lights {
@@ -408,6 +421,31 @@ p { text-wrap: pretty; }
 }
 .bulb:hover::after, .bulb:focus-visible::after { transform: scale(1.25); }
 .bulb:focus-visible { outline-color: var(--white); }
+/* 打開中的那顆燈：亮著、放大，底下多一個小點 */
+.bulb[aria-expanded="true"]::after { background: var(--c); box-shadow: 0 0 14px 3px var(--c); transform: scale(1.3); }
+
+/* 點燈泡打開的卡片：放在那一排燈底下 */
+.ep-card {
+  grid-column: 2;
+  background: var(--white); color: var(--ink);
+  border: 3px solid var(--ink); border-radius: 18px;
+  box-shadow: 6px 6px 0 var(--orange);
+  padding: 16px 20px 6px;
+  max-width: 640px;
+}
+html.motion-ok .ep-card { animation: ep-card-in .22s cubic-bezier(.2, .8, .2, 1); }
+@keyframes ep-card-in { from { opacity: 0; transform: translateY(-6px); } }
+.ep-card__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.ep-card__ep { margin: 0; font-weight: 900; font-size: 1.15rem; color: var(--orange); }
+.ep-card__close {
+  appearance: none; border: 2px solid var(--ink); background: var(--white); border-radius: 999px;
+  padding: .1em .8em; font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer;
+}
+.ep-card__close:hover { background: var(--clay-soft); }
+.ep-card__tip { padding: 8px 0 12px; }
+.ep-card__tip + .ep-card__tip { border-top: 2px dashed var(--line); }
+.ep-card__text { margin: 0 0 8px; font-family: var(--kai); font-size: 1.05rem; line-height: 1.75; white-space: pre-line; overflow-wrap: anywhere; }
+.ep-card__text a { color: var(--cap); }
 
 /* ---------- Footer ---------- */
 .foot {
@@ -472,6 +510,7 @@ p { text-wrap: pretty; }
   .tip__ep { font-size: 1.45rem; white-space: nowrap; }
   .lights__row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .lights__year { line-height: 1.4; }
+  .ep-card { grid-column: 1; margin-top: 8px; padding: 14px 16px 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
