@@ -160,6 +160,7 @@ EP3,午睡只睡二十分鐘 #休息,買一把好剪刀，人生會順很多 #�
       if (!m) return t;
       const [, a, b, c] = m;
       if (Number(a) >= 3) return `${Number(a)}:${b}`;
+      if (Number(a) === 0) return `${Number(b)}:${c}`; // 0:58:52 → 58:52
       return `${Number(a)}:${b}:${c}`;
     };
     const list = [];
