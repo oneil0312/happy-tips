@@ -161,4 +161,5 @@ window.EPISODE_LINKS = {
   "EP158": "https://open.firstory.fm/story/cmx1m488a07df01x31s7kdsn8",
   "EP159": "https://open.firstory.fm/story/cmxa26wyh0dsu01yk0dqvcni2",
   "EP160": "https://open.firstory.fm/story/cmxlp1lvv026601z27tkn3xin",
+  "EP161": "https://open.firstory.fm/story/cmxvtp3tj09j101tccnc8fr1o",
 };
