@@ -175,6 +175,9 @@ window.TIPS_CONFIG = {
     ["gta", "gta6", "gta 6"],
     ["阿克沃", "awkward"],
     ["溫蒂漫步", "wendy wander", "曾妮", "江楊"],
+    ["紀錄片", "documentary"],
+    ["伊莉莎白霍姆斯", "霍姆斯", "elizabeth holmes", "theranos", "you can see everything"],
+    ["慢慢跑", "超慢跑", "一公里", "跑步習慣"],
   ],
 
   // 收聽平台連結，會出現在網頁最下面。不需要的就刪掉那一行。
